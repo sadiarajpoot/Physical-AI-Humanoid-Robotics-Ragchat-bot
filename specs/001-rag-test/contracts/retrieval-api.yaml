@@ -1,0 +1,164 @@
+openapi: 3.0.0
+info:
+  title: RAG Pipeline Retrieval API
+  description: API for retrieving relevant book content using semantic search
+  version: 1.0.0
+paths:
+  /query:
+    post:
+      summary: Perform semantic search on book content
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryRequest'
+      responses:
+        '200':
+          description: Successful query response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResponse'
+        '400':
+          description: Invalid query parameters
+        '500':
+          description: Internal server error
+  /validate:
+    post:
+      summary: Validate retrieval results against expected sources
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidationRequest'
+      responses:
+        '200':
+          description: Validation results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+    QueryRequest:
+      type: object
+      properties:
+        query_text:
+          type: string
+          description: Natural language query text
+          example: "What is Physical AI?"
+        top_k:
+          type: integer
+          description: Number of top results to return
+          default: 5
+          minimum: 1
+          maximum: 100
+        filters:
+          type: object
+          description: Metadata filters to apply
+          properties:
+            source_url:
+              type: string
+              description: Filter results by source URL
+      required:
+        - query_text
+
+    QueryResponse:
+      type: object
+      properties:
+        query:
+          type: string
+          description: Original query text
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResultItem'
+        execution_time:
+          type: number
+          description: Time taken to execute the query in seconds
+
+    ResultItem:
+      type: object
+      properties:
+        content:
+          type: string
+          description: Retrieved text content
+        similarity_score:
+          type: number
+          description: Similarity score between 0 and 1
+        source_url:
+          type: string
+          description: Source URL of the content
+        chunk_id:
+          type: string
+          description: Unique identifier for the text chunk
+        metadata:
+          type: object
+          description: Additional metadata associated with the chunk
+
+    ValidationRequest:
+      type: object
+      properties:
+        test_queries:
+          type: array
+          items:
+            $ref: '#/components/schemas/TestQuery'
+        expected_sources:
+          type: array
+          items:
+            type: string
+          description: Expected source URLs for validation
+
+    TestQuery:
+      type: object
+      properties:
+        query_text:
+          type: string
+          description: Query text to test
+        expected_source:
+          type: string
+          description: Expected source URL for this query
+        min_relevance:
+          type: number
+          description: Minimum expected relevance score
+
+    ValidationResponse:
+      type: object
+      properties:
+        total_queries:
+          type: integer
+          description: Total number of queries tested
+        successful_queries:
+          type: integer
+          description: Number of queries with relevant results
+        success_rate:
+          type: number
+          description: Percentage of successful queries
+        detailed_results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationResult'
+
+    ValidationResult:
+      type: object
+      properties:
+        query:
+          type: string
+          description: Original query text
+        expected_source:
+          type: string
+          description: Expected source URL
+        retrieved_source:
+          type: string
+          description: Actual source URL retrieved
+        relevance_score:
+          type: number
+          description: Actual relevance score achieved
+        passed:
+          type: boolean
+          description: Whether the validation passed
